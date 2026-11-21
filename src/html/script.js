@@ -57,6 +57,14 @@ let removedItemExpirationTimer;
 const pendingRequestIds = new Set();
 const itemsToAnimateIn = new Set();
 const itemsToAnimateRemoved = new Set();
+// Set when a list is opened so the first full render staggers items in.
+// Later renders (live updates, cross-offs) skip it so the cascade doesn't replay.
+let staggerNextRender = false;
+
+const LIST_FADE_MS = 140; // keep in sync with #listView transition in style.css
+const SKELETON_ROWS = 4;
+const MAX_STAGGER_STEPS = 10;
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -263,18 +271,27 @@ async function openList(listId) {
     if (!list) return;
 
     const isSameList = activeList?.id === listId;
+    const isSwitching = !isSameList && activeList !== null && !listView.hidden;
     activeList = list;
     localStorage.setItem(ACTIVE_LIST_KEY, listId);
     listSelector.value = listId;
     noListsView.hidden = true;
-    listView.hidden = false;
 
     if (!isSameList) {
+        // Crossfade: fade the old list out before swapping in the new one.
+        if (isSwitching && !reducedMotion.matches) {
+            listView.classList.add("is-leaving");
+            await new Promise((resolve) => setTimeout(resolve, LIST_FADE_MS));
+            if (activeList?.id !== listId) return; // switched again during the fade
+        }
         items = [];
         itemsLoaded = false;
-        renderItems();
+        staggerNextRender = true;
+        renderItems(); // shows the skeleton
         connectEvents(listId);
     }
+    listView.hidden = false;
+    listView.classList.remove("is-leaving");
     await refreshItems();
 }
 
@@ -340,10 +357,37 @@ async function refreshItems() {
     renderItems();
 }
 
+function renderSkeleton() {
+    groceryList.setAttribute("aria-busy", "true");
+    for (let index = 0; index < SKELETON_ROWS; index += 1) {
+        groceryList.appendChild(el("li", {
+            className: "grocery-item skeleton-item",
+            ariaHidden: "true",
+            style: `--skeleton-index: ${index}`
+        },
+            el("div", { className: "item-details" },
+                el("span", { className: "skeleton-bar skeleton-name" }),
+                el("span", { className: "skeleton-bar skeleton-meta" })
+            ),
+            el("span", { className: "skeleton-bar skeleton-button" })
+        ));
+    }
+}
+
 function renderItems() {
     groceryList.replaceChildren();
+    groceryList.removeAttribute("aria-busy");
     if (!activeList) return;
     renderListHeading();
+
+    if (!itemsLoaded && items.length === 0) {
+        renderSkeleton();
+        emptyMessage.style.display = "none";
+        return;
+    }
+
+    const stagger = staggerNextRender && itemsLoaded;
+    if (itemsLoaded) staggerNextRender = false;
 
     const crossedOff = items.filter((item) => item.removed_at).length;
     totalItemCount.textContent = items.length;
@@ -356,9 +400,12 @@ function renderItems() {
         ...items.filter((item) => item.removed_at)
     ];
 
-    sortedItems.forEach((item) => {
+    sortedItems.forEach((item, index) => {
         const listItem = el("li", { className: "grocery-item", dataset: { itemId: item.id || "" } });
-        if (itemsToAnimateIn.has(item)) {
+        if (stagger) {
+            listItem.classList.add("is-loading-in");
+            listItem.style.setProperty("--stagger-index", Math.min(index, MAX_STAGGER_STEPS));
+        } else if (itemsToAnimateIn.has(item)) {
             listItem.classList.add("is-entering");
             requestAnimationFrame(() => itemsToAnimateIn.delete(item));
         }
