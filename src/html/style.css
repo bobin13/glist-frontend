@@ -354,6 +354,71 @@ button:active {
     background: #482a27;
 }
 
+/* Section headings (Produce, Pantry, ...) between groups of items */
+.category-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 18px 4px 8px;
+}
+
+.category-heading:first-child {
+    padding-top: 4px;
+}
+
+.category-heading h2 {
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.category-heading.is-crossed-off h2 {
+    color: var(--muted);
+}
+
+.category-count {
+    color: var(--muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.category-heading.is-loading-in {
+    animation: skeleton-fade-in 240ms ease-out both;
+    animation-delay: calc(var(--stagger-index, 0) * 35ms);
+}
+
+/* "Produce ▾" in an item's meta line: moves the item to another section */
+.category-select {
+    appearance: none;
+    -webkit-appearance: none;
+    max-width: 100%;
+    margin: -3px 0;
+    padding: 3px 16px 3px 6px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5 5 6.5 8 3.5' fill='none' stroke='%2399a49b' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 4px center;
+    color: var(--muted);
+    font: inherit;
+    cursor: pointer;
+}
+
+.category-select:hover {
+    border-color: var(--border);
+    color: var(--text);
+}
+
+.category-select:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.category-select option {
+    background: var(--surface-raised);
+    color: var(--text);
+}
+
 #emptyMessage {
     padding: 28px 16px;
     border: 1px dashed #354036;
@@ -581,6 +646,7 @@ button:active {
     .grocery-item.is-entering,
     .grocery-item.is-crossing-off,
     .grocery-item.is-loading-in,
+    .category-heading.is-loading-in,
     .skeleton-item,
     #emptyMessage {
         animation-duration: 1ms;

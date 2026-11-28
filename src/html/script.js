@@ -11,6 +11,20 @@ const API_URL = IS_LOCAL_DEV ? "http://localhost:3000/api/" : "/api/";
 const ACTIVE_LIST_KEY = "glist.activeListId";
 const REMOVED_ITEM_RETENTION_MS = 24 * 60 * 60 * 1000;
 
+// Grocery sections in store-walk order. Same ids as CATEGORIES in glist-backend/src/lib/categories.js.
+const CATEGORIES = [
+    { id: "produce", label: "Produce" },
+    { id: "bakery", label: "Bakery" },
+    { id: "meat", label: "Meat & Seafood" },
+    { id: "dairy", label: "Dairy & Eggs" },
+    { id: "frozen", label: "Frozen" },
+    { id: "pantry", label: "Pantry" },
+    { id: "snacks", label: "Snacks" },
+    { id: "beverages", label: "Beverages" },
+    { id: "household", label: "Household" },
+    { id: "other", label: "Other" }
+];
+
 // ---------------------------------------------------------------------------
 // Elements
 // ---------------------------------------------------------------------------
@@ -337,6 +351,7 @@ function normalizeItem(apiItem) {
         id: apiItem.id,
         listId: apiItem.list_id,
         name: apiItem.name.trim(),
+        category: apiItem.category || null,
         created_at: apiItem.created_at || null,
         removed_at: apiItem.removed_at || null,
         added_by_name: apiItem.added_by_name || null,
@@ -395,67 +410,133 @@ function renderItems() {
     itemCount.setAttribute("aria-label", `${plural(items.length, "total item")}, ${crossedOff} crossed off`);
 
     const canEdit = activeList.role !== "viewer";
-    const sortedItems = [
-        ...items.filter((item) => !item.removed_at),
-        ...items.filter((item) => item.removed_at)
-    ];
 
-    sortedItems.forEach((item, index) => {
-        const listItem = el("li", { className: "grocery-item", dataset: { itemId: item.id || "" } });
-        if (stagger) {
-            listItem.classList.add("is-loading-in");
-            listItem.style.setProperty("--stagger-index", Math.min(index, MAX_STAGGER_STEPS));
-        } else if (itemsToAnimateIn.has(item)) {
-            listItem.classList.add("is-entering");
-            requestAnimationFrame(() => itemsToAnimateIn.delete(item));
-        }
-        if (itemsToAnimateRemoved.has(item)) {
-            listItem.classList.add("is-crossing-off");
-            requestAnimationFrame(() => itemsToAnimateRemoved.delete(item));
-        }
+    // Items still to buy, grouped by section in store order. Items still being added (no
+    // section yet) follow, then everything crossed off.
+    const toBuy = items.filter((item) => !item.removed_at);
+    const crossedOffItems = items.filter((item) => item.removed_at);
+    const groups = CATEGORIES
+        .map((category) => ({ label: category.label, items: toBuy.filter((item) => item.category === category.id) }))
+        .concat({ label: null, items: toBuy.filter((item) => !CATEGORIES.some((category) => category.id === item.category)) })
+        .concat({ label: "Crossed off", items: crossedOffItems, crossedOff: true });
 
-        const meta = el("p", { className: "item-meta" });
-        if (item.removed_at) {
-            listItem.classList.add("is-removed");
-            meta.append(`Crossed off by ${item.removed_by_name || "a former member"}`);
-        } else {
-            meta.append(`Added by ${item.added_by_name || "a former member"}`);
-            if (item.created_at && Number.isFinite(Date.parse(item.created_at))) {
-                meta.append(" · ", el("time", {
-                    className: "item-added-time",
-                    dateTime: item.created_at,
-                    title: `Added ${new Date(item.created_at).toLocaleString()}`,
-                    textContent: formatElapsedTime(item.created_at)
-                }));
+    let index = 0;
+    groups.filter((group) => group.items.length > 0).forEach((group) => {
+        if (group.label) {
+            const heading = el("li", {
+                className: `category-heading${group.crossedOff ? " is-crossed-off" : ""}`,
+                role: "presentation"
+            },
+                el("h2", { textContent: group.label }),
+                el("span", { className: "category-count", textContent: group.items.length, ariaHidden: "true" })
+            );
+            if (stagger) {
+                heading.classList.add("is-loading-in");
+                heading.style.setProperty("--stagger-index", Math.min(index, MAX_STAGGER_STEPS));
             }
+            groceryList.appendChild(heading);
         }
-
-        const details = el("div", { className: "item-details" },
-            el("span", {
-                className: "item-name",
-                textContent: item.name,
-                title: item.removed_at ? `Removed ${new Date(item.removed_at).toLocaleString()}` : undefined
-            }),
-            meta
-        );
-
-        listItem.append(details);
-        if (canEdit) {
-            const removeButton = el("button", {
-                type: "button",
-                className: "remove-btn",
-                textContent: item.removed_at ? "Removed" : "Remove",
-                disabled: item.pending === true || Boolean(item.removed_at)
-            });
-            removeButton.addEventListener("click", () => removeItem(item, removeButton));
-            listItem.append(removeButton);
-        }
-        groceryList.appendChild(listItem);
+        group.items.forEach((item) => {
+            groceryList.appendChild(renderItem(item, index, { stagger, canEdit }));
+            index += 1;
+        });
     });
 
     emptyMessage.textContent = itemsLoaded ? "This list is empty." : "Loading…";
     emptyMessage.style.display = items.length === 0 ? "block" : "none";
     scheduleRemovedItemExpiration();
+}
+
+function renderItem(item, index, { stagger, canEdit }) {
+    const listItem = el("li", { className: "grocery-item", dataset: { itemId: item.id || "" } });
+    if (stagger) {
+        listItem.classList.add("is-loading-in");
+        listItem.style.setProperty("--stagger-index", Math.min(index, MAX_STAGGER_STEPS));
+    } else if (itemsToAnimateIn.has(item)) {
+        listItem.classList.add("is-entering");
+        requestAnimationFrame(() => itemsToAnimateIn.delete(item));
+    }
+    if (itemsToAnimateRemoved.has(item)) {
+        listItem.classList.add("is-crossing-off");
+        requestAnimationFrame(() => itemsToAnimateRemoved.delete(item));
+    }
+
+    const meta = el("p", { className: "item-meta" });
+    if (item.removed_at) {
+        listItem.classList.add("is-removed");
+        meta.append(`Crossed off by ${item.removed_by_name || "a former member"}`);
+    } else {
+        meta.append(`Added by ${item.added_by_name || "a former member"}`);
+        if (item.created_at && Number.isFinite(Date.parse(item.created_at))) {
+            meta.append(" · ", el("time", {
+                className: "item-added-time",
+                dateTime: item.created_at,
+                title: `Added ${new Date(item.created_at).toLocaleString()}`,
+                textContent: formatElapsedTime(item.created_at)
+            }));
+        }
+        if (canEdit && item.id && !item.pending) meta.append(" · ", renderCategoryPicker(item));
+    }
+
+    const details = el("div", { className: "item-details" },
+        el("span", {
+            className: "item-name",
+            textContent: item.name,
+            title: item.removed_at ? `Removed ${new Date(item.removed_at).toLocaleString()}` : undefined
+        }),
+        meta
+    );
+
+    listItem.append(details);
+    if (canEdit) {
+        const removeButton = el("button", {
+            type: "button",
+            className: "remove-btn",
+            textContent: item.removed_at ? "Removed" : "Remove",
+            disabled: item.pending === true || Boolean(item.removed_at)
+        });
+        removeButton.addEventListener("click", () => removeItem(item, removeButton));
+        listItem.append(removeButton);
+    }
+    return listItem;
+}
+
+// A small "Produce ▾" menu in the item's meta line for moving it to another section.
+function renderCategoryPicker(item) {
+    const select = el("select", {
+        className: "category-select",
+        ariaLabel: `Section for ${item.name}`,
+        title: "Move to another section"
+    }, ...CATEGORIES.map((category) => el("option", { value: category.id, textContent: category.label })));
+    select.value = item.category;
+    select.addEventListener("change", () => changeCategory(item, select.value));
+    return el("span", { className: "category-picker" }, select);
+}
+
+async function changeCategory(item, category) {
+    if (!item.id || !activeList || item.category === category) return;
+    const previous = item.category;
+    const requestId = crypto.randomUUID();
+    pendingRequestIds.add(requestId);
+    item.category = category;
+    itemsToAnimateIn.add(item);
+    renderItems();
+
+    try {
+        const result = await api(`lists/${activeList.id}/items/${encodeURIComponent(item.id)}`, {
+            method: "PATCH",
+            body: { category },
+            requestId
+        });
+        Object.assign(item, normalizeItem(result.item));
+        renderItems();
+    } catch (error) {
+        item.category = previous;
+        renderItems();
+        showToast(`Couldn't move "${item.name}": ${error.message}`);
+    } finally {
+        pendingRequestIds.delete(requestId);
+    }
 }
 
 groceryForm.addEventListener("submit", async (event) => {
@@ -525,6 +606,7 @@ function upsertItem(apiItem, requestId = null) {
     }
     const target = existing || pending;
     if (target) {
+        if (target.category !== incoming.category) itemsToAnimateIn.add(target);
         Object.assign(target, incoming, { pending: false });
         delete target.requestId;
     } else {
@@ -612,6 +694,7 @@ function handleListChange(change) {
 
     switch (change.type) {
         case "created":
+        case "updated":
             upsertItem(change.item, change.requestId);
             break;
         case "removed":
