@@ -1590,9 +1590,51 @@ adminDialog.addEventListener("close", () => {
 // Menus and dialogs
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Theme (dark by default; the <head> script applies a saved choice before first paint)
+// ---------------------------------------------------------------------------
+
+const THEME_KEY = "glist.theme";
+const THEME_COLORS = { dark: "#121512", light: "#f3f6f2" };
+
+function currentTheme() {
+    return document.documentElement.dataset.theme === "light" ? "light" : "dark";
+}
+
+function applyTheme(theme) {
+    if (theme === "light") document.documentElement.dataset.theme = "light";
+    else delete document.documentElement.dataset.theme;
+
+    const label = theme === "light" ? "Switch to dark theme" : "Switch to light theme";
+    const toggle = $("themeToggle");
+    toggle.setAttribute("aria-label", label);
+    toggle.title = label;
+    $("themeMenuButton").textContent = label;
+    document.querySelector('meta[name="theme-color"]').content = THEME_COLORS[theme];
+}
+
+function toggleTheme() {
+    const next = currentTheme() === "light" ? "dark" : "light";
+    applyTheme(next);
+    try {
+        localStorage.setItem(THEME_KEY, next);
+    } catch {
+        // Private browsing can block storage; the theme still applies for this visit.
+    }
+}
+
+applyTheme(currentTheme());
+$("themeToggle").addEventListener("click", toggleTheme);
+
+// Keep other open Glist tabs in step.
+window.addEventListener("storage", (event) => {
+    if (event.key === THEME_KEY) applyTheme(event.newValue === "light" ? "light" : "dark");
+});
+
 const menuActions = {
     account: openAccountDialog,
     admin: openAdminDialog,
+    theme: toggleTheme,
     about: () => $("aboutDialog").showModal(),
     logout: signOut
 };

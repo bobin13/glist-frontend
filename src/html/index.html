@@ -4,6 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Glist</title>
+    <meta name="theme-color" content="#121512" />
+    <script>
+      // Apply the saved theme before the page is drawn, so light-theme users don't see a dark flash.
+      try {
+        if (localStorage.getItem("glist.theme") === "light") {
+          document.documentElement.dataset.theme = "light";
+          document.querySelector('meta[name="theme-color"]').content = "#f3f6f2";
+        }
+      } catch {}
+    </script>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body class="is-loading">
@@ -32,6 +42,16 @@
         </button>
       </div>
 
+      <button type="button" id="themeToggle" class="icon-btn theme-toggle signed-out-only" aria-label="Switch to light theme" title="Switch to light theme">
+        <svg class="theme-icon-sun" aria-hidden="true" viewBox="0 0 20 20" fill="none">
+          <circle cx="10" cy="10" r="3.5" />
+          <path d="M10 2.5v1.5M10 16v1.5M2.5 10H4M16 10h1.5M4.7 4.7l1.06 1.06M14.24 14.24l1.06 1.06M4.7 15.3l1.06-1.06M14.24 5.76l1.06-1.06" />
+        </svg>
+        <svg class="theme-icon-moon" aria-hidden="true" viewBox="0 0 20 20" fill="none">
+          <path d="M16.5 12.2A6.75 6.75 0 0 1 7.8 3.5a6.75 6.75 0 1 0 8.7 8.7Z" />
+        </svg>
+      </button>
+
       <details class="profile-menu signed-in-only">
         <summary aria-label="Open profile menu">
           <span id="profileInitial" class="profile-initial" aria-hidden="true"></span>
@@ -43,6 +63,7 @@
           </p>
           <button type="button" data-action="account">Account settings</button>
           <button type="button" data-action="admin" id="adminMenuButton" hidden>Admin: manage users</button>
+          <button type="button" data-action="theme" id="themeMenuButton">Switch to light theme</button>
           <button type="button" data-action="about">About</button>
           <button type="button" data-action="logout">Sign out</button>
         </div>

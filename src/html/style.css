@@ -4,16 +4,74 @@
     padding: 0;
 }
 
+/* Dark is the default theme. script.js sets data-theme="light" on <html> when the
+   user picks the light theme (the choice is saved in localStorage). */
 :root {
     color-scheme: dark;
     --page: #121512;
     --surface: #1b201c;
     --surface-raised: #222923;
     --border: #303a32;
+    --border-subtle: #262d27;
+    --border-hover: #536456;
+    --hover: #303a32;
     --text: #f3f5f2;
     --muted: #99a49b;
     --accent: #85cf91;
     --accent-dark: #193d25;
+    --focus-border: #65876b;
+    --button-bg: #397c48;
+    --button-text: #fff;
+    --danger-text: #f0a59c;
+    --danger-strong: #a94442;
+    --danger-border: #513432;
+    --danger-bg: #322321;
+    --danger-bg-hover: #482a27;
+    --removed-bg: #171b18;
+    --removed-btn-bg: #252a26;
+    --strike: #77827a;
+    --dashed: #354036;
+    --skeleton-base: #232a24;
+    --skeleton-shine: #2e372f;
+    --gridline: #2a332c;
+    --chart-bar: #5aad6a;
+    --topbar-bg: rgb(18 21 18 / 92%);
+    --shadow-color: rgb(0 0 0 / 40%);
+    --backdrop: rgb(0 0 0 / 65%);
+}
+
+:root[data-theme="light"] {
+    color-scheme: light;
+    --page: #f3f6f2;
+    --surface: #ffffff;
+    --surface-raised: #ffffff;
+    --border: #d3dcd4;
+    --border-subtle: #e0e7e1;
+    --border-hover: #9fb1a3;
+    --hover: #e9efea;
+    --text: #18201a;
+    --muted: #5b675e;
+    --accent: #2b7a3e;
+    --accent-dark: #ddefe0;
+    --focus-border: #4f8d5c;
+    --button-bg: #2f7d43;
+    --button-text: #fff;
+    --danger-text: #b42318;
+    --danger-strong: #d26b62;
+    --danger-border: #f0c4bf;
+    --danger-bg: #fdeeec;
+    --danger-bg-hover: #f9dad6;
+    --removed-bg: #f0f3ef;
+    --removed-btn-bg: #e8ece8;
+    --strike: #8b958d;
+    --dashed: #c3cec5;
+    --skeleton-base: #e5eae5;
+    --skeleton-shine: #f3f6f3;
+    --gridline: #e6ebe6;
+    --chart-bar: #4a9a5b;
+    --topbar-bg: rgb(243 246 242 / 92%);
+    --shadow-color: rgb(24 40 28 / 14%);
+    --backdrop: rgb(20 28 22 / 45%);
 }
 
 body {
@@ -32,8 +90,8 @@ body {
     align-items: center;
     min-height: 76px;
     padding: 0 max(24px, calc((100vw - 1080px) / 2));
-    background: rgb(18 21 18 / 92%);
-    border-bottom: 1px solid #252c26;
+    background: var(--topbar-bg);
+    border-bottom: 1px solid var(--border-subtle);
     backdrop-filter: blur(14px);
 }
 
@@ -131,7 +189,7 @@ button:focus-visible {
 }
 
 .profile-menu summary:hover {
-    border-color: #536456;
+    border-color: var(--border-hover);
     color: var(--text);
 }
 
@@ -153,7 +211,7 @@ button:focus-visible {
     border: 1px solid var(--border);
     border-radius: 12px;
     background: var(--surface-raised);
-    box-shadow: 0 14px 36px rgb(0 0 0 / 35%);
+    box-shadow: 0 14px 36px var(--shadow-color);
 }
 
 .profile-dropdown button {
@@ -169,7 +227,7 @@ button:focus-visible {
 }
 
 .profile-dropdown button:hover {
-    background: #303a32;
+    background: var(--hover);
 }
 
 .container {
@@ -218,7 +276,7 @@ h1 {
 }
 
 .item-count-crossed-off {
-    color: #f0a59c;
+    color: var(--danger-text);
 }
 
 form {
@@ -240,15 +298,15 @@ form {
 }
 
 #itemInput:focus {
-    border-color: #65876b;
+    border-color: var(--focus-border);
 }
 
 button {
     padding: 14px 20px;
     border: none;
     border-radius: 11px;
-    background: #397c48;
-    color: #fff;
+    background: var(--button-bg);
+    color: var(--button-text);
     font-size: 16px;
     font-weight: bold;
     cursor: pointer;
@@ -271,7 +329,7 @@ button:active {
     margin-bottom: 9px;
     background: var(--surface);
     border-radius: 11px;
-    border: 1px solid #28312a;
+    border: 1px solid var(--border-subtle);
 }
 
 .grocery-item.is-entering {
@@ -279,8 +337,8 @@ button:active {
 }
 
 .grocery-item.is-removed {
-    border-color: #a94442;
-    background: #171b18;
+    border-color: var(--danger-strong);
+    background: var(--removed-bg);
 }
 
 .grocery-item.is-crossing-off {
@@ -290,12 +348,12 @@ button:active {
 .grocery-item.is-removed .item-name {
     color: var(--muted);
     text-decoration: line-through;
-    text-decoration-color: #77827a;
+    text-decoration-color: var(--strike);
 }
 
 .grocery-item.is-removed .remove-btn {
     border-color: var(--border);
-    background: #252a26;
+    background: var(--removed-btn-bg);
     color: var(--muted);
     cursor: default;
 }
@@ -344,14 +402,14 @@ button:active {
 
 .remove-btn {
     padding: 8px 11px;
-    border: 1px solid #513432;
-    background: #322321;
-    color: #f0a59c;
+    border: 1px solid var(--danger-border);
+    background: var(--danger-bg);
+    color: var(--danger-text);
     font-size: 13px;
 }
 
 .remove-btn:hover {
-    background: #482a27;
+    background: var(--danger-bg-hover);
 }
 
 /* Section headings (Produce, Pantry, ...) between groups of items */
@@ -421,7 +479,7 @@ button:active {
 
 #emptyMessage {
     padding: 28px 16px;
-    border: 1px dashed #354036;
+    border: 1px dashed var(--dashed);
     border-radius: 11px;
     color: var(--muted);
     text-align: center;
@@ -467,11 +525,11 @@ button:active {
     border-radius: 16px;
     background: var(--surface-raised);
     color: var(--text);
-    box-shadow: 0 24px 70px rgb(0 0 0 / 45%);
+    box-shadow: 0 24px 70px var(--shadow-color);
 }
 
 .info-dialog::backdrop {
-    background: rgb(0 0 0 / 65%);
+    background: var(--backdrop);
     backdrop-filter: blur(3px);
 }
 
@@ -587,7 +645,7 @@ button:active {
 .skeleton-bar {
     display: block;
     border-radius: 6px;
-    background: linear-gradient(90deg, #232a24 0%, #2e372f 50%, #232a24 100%);
+    background: linear-gradient(90deg, var(--skeleton-base) 0%, var(--skeleton-shine) 50%, var(--skeleton-base) 100%);
     background-size: 200% 100%;
     animation: skeleton-shimmer 1.3s ease-in-out infinite;
 }
@@ -705,7 +763,7 @@ input[type="password"],
 
 input:focus,
 .info-dialog select:focus {
-    border-color: #65876b;
+    border-color: var(--focus-border);
 }
 
 input:disabled {
@@ -732,7 +790,7 @@ input:disabled {
 }
 
 .icon-btn:hover {
-    border-color: #536456;
+    border-color: var(--border-hover);
 }
 
 .icon-btn svg {
@@ -740,6 +798,32 @@ input:disabled {
     stroke: currentColor;
     stroke-linecap: round;
     stroke-width: 2;
+}
+
+/* Shown in the topbar while signed out; signed-in users switch from the profile menu. */
+.theme-toggle {
+    grid-column: 3;
+    justify-self: end;
+    border-radius: 50%;
+    color: var(--muted);
+}
+
+.theme-toggle:hover {
+    color: var(--text);
+}
+
+.theme-toggle svg {
+    stroke-width: 1.7;
+    stroke-linejoin: round;
+}
+
+.theme-icon-moon,
+:root[data-theme="light"] .theme-icon-sun {
+    display: none;
+}
+
+:root[data-theme="light"] .theme-icon-moon {
+    display: block;
 }
 
 .profile-initial {
@@ -778,19 +862,19 @@ input:disabled {
 }
 
 .secondary-btn:hover {
-    border-color: #536456;
+    border-color: var(--border-hover);
 }
 
 .danger-btn {
     padding: 9px 14px;
-    border: 1px solid #513432;
-    background: #322321;
-    color: #f0a59c;
+    border: 1px solid var(--danger-border);
+    background: var(--danger-bg);
+    color: var(--danger-text);
     font-size: 14px;
 }
 
 .danger-btn:hover:not(:disabled) {
-    background: #482a27;
+    background: var(--danger-bg-hover);
 }
 
 button:disabled {
@@ -853,7 +937,7 @@ button:disabled {
 }
 
 .form-error {
-    color: #f0a59c;
+    color: var(--danger-text);
     font-size: 14px;
     line-height: 1.4;
 }
@@ -873,7 +957,7 @@ button:disabled {
 
 .empty-state {
     padding: 34px 26px;
-    border: 1px dashed #354036;
+    border: 1px dashed var(--dashed);
     border-radius: 16px;
     text-align: center;
 }
@@ -989,8 +1073,8 @@ button:disabled {
 }
 
 .role-badge.is-danger {
-    border-color: #513432;
-    color: #f0a59c;
+    border-color: var(--danger-border);
+    color: var(--danger-text);
 }
 
 .danger-zone {
@@ -1013,7 +1097,7 @@ button:disabled {
 }
 
 .admin-user.is-disabled {
-    border-color: #513432;
+    border-color: var(--danger-border);
 }
 
 .admin-user-summary {
@@ -1104,7 +1188,7 @@ button:disabled {
     border: 1px solid var(--border);
     border-radius: 12px;
     background: var(--surface-raised);
-    box-shadow: 0 14px 36px rgb(0 0 0 / 40%);
+    box-shadow: 0 14px 36px var(--shadow-color);
     font-size: 14px;
     transform: translateX(-50%);
 }
@@ -1184,7 +1268,7 @@ button:disabled {
 
 .admin-empty {
     padding: 18px;
-    border: 1px dashed #354036;
+    border: 1px dashed var(--dashed);
     border-radius: 12px;
     text-align: center;
 }
@@ -1304,7 +1388,7 @@ button:disabled {
 }
 
 .column-chart .chart-gridline {
-    stroke: #2a332c;
+    stroke: var(--gridline);
     stroke-width: 1;
 }
 
@@ -1320,7 +1404,7 @@ button:disabled {
 }
 
 .column-chart .chart-bar {
-    fill: #5aad6a;
+    fill: var(--chart-bar);
     transition: fill 80ms ease;
 }
 
@@ -1342,7 +1426,7 @@ button:disabled {
     border: 1px solid var(--border);
     border-radius: 8px;
     background: var(--surface-raised);
-    box-shadow: 0 8px 20px rgb(0 0 0 / 40%);
+    box-shadow: 0 8px 20px var(--shadow-color);
     color: var(--muted);
     font-size: 12px;
     white-space: nowrap;
@@ -1383,7 +1467,7 @@ button:disabled {
     height: 14px;
     min-width: 2px;
     border-radius: 0 4px 4px 0;
-    background: #5aad6a;
+    background: var(--chart-bar);
 }
 
 .section-bar-value {
